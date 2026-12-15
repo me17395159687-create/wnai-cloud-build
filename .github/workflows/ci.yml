@@ -1,0 +1,34 @@
+name: wnai-cloud-build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cloud machine fingerprint
+        run: |
+          uname -a
+          cat /proc/version
+          nproc
+
+      - name: Build x86-64 binary
+        run: |
+          gcc -O2 -Wall -o wnbuild_demo wnbuild_demo.c
+          file wnbuild_demo
+
+      - name: Run on cloud CPU
+        run: |
+          ./wnbuild_demo | tee run_output.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wnbuild-demo-x86_64
+          path: |
+            wnbuild_demo
+            run_output.txt
