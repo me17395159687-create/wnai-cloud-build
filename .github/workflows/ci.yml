@@ -16,12 +16,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Show Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls -la "$ANDROID_HOME" 2>/dev/null || true
+          echo "--- platforms ---"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          echo "--- build-tools ---"
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+          echo "--- cmdline-tools ---"
+          ls "$ANDROID_HOME/cmdline-tools" 2>/dev/null || true
+
+      - name: Accept SDK licenses
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          echo "licenses done"
 
       - name: Install SDK packages
         run: |
           sdkmanager "platforms;android-35" "build-tools;34.0.0" "platform-tools" || true
+          echo "--- platforms after ---"
+          ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          echo "--- build-tools after ---"
+          ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
 
       - name: Extract source
         run: |
@@ -37,6 +55,8 @@ jobs:
           cd WNSU-Build
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           cat gradle.properties
+          echo "--- clean stale build ---"
+          rm -rf app/build .gradle build
           /tmp/gradle-8.9/bin/gradle assembleDebug --no-daemon --console=plain
           echo "BUILD_EXIT=$?"
           ls -la app/build/outputs/apk/debug/ || true
